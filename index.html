@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Banker's Algorithm — Deadlock Avoidance Simulator</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- ── BACKGROUND GLOW ORBS ── -->
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+
+    <!-- ══════════════════════════════════════════
+     NAVBAR
+══════════════════════════════════════════ -->
+    <nav>
+      <div class="nav-logo">
+        <div class="nav-logo-icon">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="6" width="18" height="13" rx="2" />
+            <path d="M3 10h18" />
+            <circle cx="8" cy="15" r="1.2" fill="#000" stroke="none" />
+          </svg>
+        </div>
+        BankersOS
+        <span class="nav-badge">v2.0</span>
+      </div>
+
+      <div class="nav-links">
+        <button class="nav-link active" onclick="scrollTo(0, 0)">
+          Simulator
+        </button>
+        <button
+          class="nav-link"
+          onclick="
+            document
+              .getElementById('about')
+              .scrollIntoView({ behavior: 'smooth' })
+          "
+        >
+          About
+        </button>
+        <button
+          class="nav-link"
+          onclick="
+            document
+              .getElementById('theory')
+              .scrollIntoView({ behavior: 'smooth' })
+          "
+        >
+          Theory
+        </button>
+      </div>
+    </nav>
+
+    <!-- ══════════════════════════════════════════
+     HERO
+══════════════════════════════════════════ -->
+    <div class="hero">
+      <div class="hero-tag">Deadlock Avoidance Algorithm</div>
+
+      <h1 class="hero-title">
+        Banker's Algorithm<br />
+        <span>Simulator</span>
+      </h1>
+
+      <p class="hero-sub">
+        Visualize the classic OS scheduling algorithm that prevents deadlocks by
+        finding all possible safe sequences — step by step, with full resource
+        tracking.
+      </p>
+
+      <div class="hero-btns">
+        <button
+          class="btn btn-primary"
+          onclick="
+            loadExample();
+            document
+              .getElementById('simulator')
+              .scrollIntoView({ behavior: 'smooth' });
+          "
+        >
+          ▶ Load Example
+        </button>
+        <button
+          class="btn btn-ghost"
+          onclick="
+            document
+              .getElementById('simulator')
+              .scrollIntoView({ behavior: 'smooth' })
+          "
+        >
+          Open Simulator
+        </button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+     LIVE STAT STRIP
+══════════════════════════════════════════ -->
+    <div
+      class="stat-strip"
+      style="
+        margin: 0 2rem 4rem;
+        max-width: 860px;
+        margin-left: auto;
+        margin-right: auto;
+      "
+    >
+      <div class="stat-item">
+        <div class="stat-val" id="s-procs">—</div>
+        <div class="stat-lbl">Processes</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="s-res">—</div>
+        <div class="stat-lbl">Resource Types</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="s-seqs">—</div>
+        <div class="stat-lbl">Safe Sequences</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val" id="s-state">—</div>
+        <div class="stat-lbl">System State</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+     MAIN SIMULATOR
+══════════════════════════════════════════ -->
+    <div class="main" id="simulator">
+      <!-- ── STEP 01: System Configuration ── -->
+      <div class="section-head">
+        <div class="section-num">01</div>
+        <div class="section-title-txt">// system_configuration</div>
+        <div class="section-sep"></div>
+      </div>
+
+      <div class="card fade-in" style="margin-bottom: 2rem">
+        <div class="config-grid">
+          <div>
+            <div class="field-label">num_processes</div>
+            <input
+              type="number"
+              id="numP"
+              min="1"
+              max="8"
+              value="5"
+              oninput="buildTotalRow()"
+            />
+          </div>
+          <div>
+            <div class="field-label">num_resource_types</div>
+            <input
+              type="number"
+              id="numR"
+              min="1"
+              max="6"
+              value="3"
+              oninput="buildTotalRow()"
+            />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1.5rem">
+          <div class="field-label" style="margin-bottom: 10px">
+            total_instances[ ]
+          </div>
+          <div class="resource-row" id="totalRow"></div>
+        </div>
+
+        <div
+          style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"
+        >
+          <button class="btn btn-primary" onclick="buildMatrices()">
+            Build Matrices →
+          </button>
+          <button class="btn btn-ghost" onclick="loadExample()">
+            Load Classic Example
+          </button>
+          <button class="btn btn-ghost" onclick="resetAll()">Reset</button>
+        </div>
+        <div class="error-msg" id="configErr"></div>
+      </div>
+
+      <!-- ── STEP 02: Enter Matrices ── -->
+      <div id="step2Wrap" style="display: none">
+        <div class="section-head">
+          <div class="section-num">02</div>
+          <div class="section-title-txt">// enter_matrices</div>
+          <div class="section-sep"></div>
+        </div>
+
+        <div class="card fade-in" style="margin-bottom: 2rem">
+          <div class="matrices-grid">
+            <div>
+              <div class="mat-card-title">Allocation Matrix</div>
+              <div class="matrix-scroll" id="allocTable"></div>
+            </div>
+            <div>
+              <div class="mat-card-title">Maximum Matrix</div>
+              <div class="matrix-scroll" id="maxTable"></div>
+            </div>
+          </div>
+          <div class="error-msg" id="matErr"></div>
+          <div
+            style="
+              margin-top: 1.5rem;
+              display: flex;
+              gap: 10px;
+              flex-wrap: wrap;
+            "
+          >
+            <button class="btn btn-primary" onclick="runAlgorithm()">
+              Run Algorithm ▶
+            </button>
+            <button class="btn btn-ghost" onclick="resetAll()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 03: Computed Results ── -->
+      <div id="step3Wrap" style="display: none">
+        <div class="section-head">
+          <div class="section-num">03</div>
+          <div class="section-title-txt">// computed_results</div>
+          <div class="section-sep"></div>
+        </div>
+
+        <!-- Metric cards (filled by JS) -->
+        <div class="result-overview" id="metricRow"></div>
+
+        <!-- Safe / deadlock banner (filled by JS) -->
+        <div id="statusBanner"></div>
+
+        <!-- Need · Allocation · Available grid (filled by JS) -->
+        <div class="computed-grid" id="computedGrid"></div>
+
+        <!-- All safe sequences section (filled by JS when results > 0) -->
+        <div id="seqWrap"></div>
+
+        <div style="margin-top: 1.5rem">
+          <button class="btn btn-ghost" onclick="resetAll()">
+            ← Start Over
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- /main -->
+
+    <!-- ══════════════════════════════════════════
+     THEORY SECTION
+══════════════════════════════════════════ -->
+    <div
+      id="theory"
+      style="
+        position: relative;
+        z-index: 1;
+        padding: 4rem 2rem;
+        background: var(--bg2);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      "
+    >
+      <div style="max-width: 860px; margin: 0 auto">
+        <div class="section-head" style="margin-bottom: 1.5rem">
+          <div class="section-title-txt" style="font-size: 14px">
+            // algorithm_theory
+          </div>
+          <div class="section-sep"></div>
+        </div>
+
+        <div class="explain-grid">
+          <div class="explain-card">
+            <div class="explain-icon">🏦</div>
+            <div class="explain-title">The Banker Analogy</div>
+            <div class="explain-desc">
+              Like a bank that only grants loans if it can still satisfy all
+              customers, the OS allocates resources only when the system remains
+              in a safe state.
+            </div>
+          </div>
+          <div class="explain-card">
+            <div class="explain-icon">🔒</div>
+            <div class="explain-title">Safe State</div>
+            <div class="explain-desc">
+              A state is safe if there exists at least one sequence of all
+              processes such that each can eventually get the resources it needs
+              and finish.
+            </div>
+          </div>
+          <div class="explain-card">
+            <div class="explain-icon">📊</div>
+            <div class="explain-title">Need Matrix</div>
+            <div class="explain-desc">
+              Need[i][j] = Max[i][j] − Allocation[i][j]. This tells us how many
+              more resources each process may still request before completion.
+            </div>
+          </div>
+          <div class="explain-card">
+            <div class="explain-icon">✅</div>
+            <div class="explain-title">Safety Check</div>
+            <div class="explain-desc">
+              If Need[i] ≤ Available, process i can run. After it finishes, it
+              releases all its resources, increasing Available for remaining
+              processes.
+            </div>
+          </div>
+          <div class="explain-card">
+            <div class="explain-icon">🔀</div>
+            <div class="explain-title">Multiple Sequences</div>
+            <div class="explain-desc">
+              More than one safe sequence may exist. This simulator finds all of
+              them via backtracking, showing every valid execution order.
+            </div>
+          </div>
+          <div class="explain-card">
+            <div class="explain-icon">☠️</div>
+            <div class="explain-title">Deadlock</div>
+            <div class="explain-desc">
+              If no safe sequence exists, the system is in an unsafe state —
+              meaning deadlock is possible if processes request their maximum
+              resources.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+     ABOUT SECTION
+══════════════════════════════════════════ -->
+    <div id="about" style="position: relative; z-index: 1; padding: 4rem 2rem">
+      <div style="max-width: 860px; margin: 0 auto">
+        <div class="section-head" style="margin-bottom: 1.5rem">
+          <div class="section-title-txt" style="font-size: 14px">
+            // about_this_tool
+          </div>
+          <div class="section-sep"></div>
+        </div>
+
+        <div class="card">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem">
+            <div>
+              <div class="mat-card-title">What this simulates</div>
+              <p style="font-size: 14px; color: var(--text2); line-height: 1.8">
+                This tool is a full interactive simulation of Dijkstra's
+                Banker's Algorithm — a classic deadlock avoidance strategy in
+                operating systems. Enter your system's allocation and maximum
+                resource matrices, and it will compute the Need matrix,
+                Available vector, and find every valid safe sequence using
+                recursive backtracking.
+              </p>
+            </div>
+            <div>
+              <div class="mat-card-title">Key features</div>
+              <ul
+                style="
+                  font-size: 13px;
+                  color: var(--text2);
+                  line-height: 2;
+                  font-family: var(--mono);
+                  list-style: none;
+                "
+              >
+                <li>▸ Up to 8 processes, 6 resource types</li>
+                <li>▸ All safe sequences via backtracking</li>
+                <li>▸ Step-by-step Available matrix tracking</li>
+                <li>▸ Need matrix auto-computation</li>
+                <li>▸ Deadlock detection with clear reporting</li>
+                <li>▸ Classic OS example pre-loaded</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════ -->
+    <footer>
+      <span>BankersOS</span> — Banker's Algorithm Simulator · Built for OS lab
+      education · Dijkstra's deadlock avoidance, <span>1965</span>
+    </footer>
+
+    <!-- ── External JS (must be at end of body) ── -->
+    <script src="script.js"></script>
+  </body>
+</html>
